@@ -13,9 +13,9 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from dashboard.charts import chart_cm_waterfall, chart_night_vs_day_comparison  # noqa: E402
 from dashboard.data_loader import (  # noqa: E402
+    cached_demo_period_kpis,
     cached_experiment_summary,
     cached_period_kpis,
-    cached_static_csv,
     render_data_source_badge,
     render_sidebar_filters,
 )
@@ -67,18 +67,7 @@ def main() -> None:
                     filters["periods"], filters["hours"], filters["weeks"], filters["experiment_groups"],
                 )
             else:
-                q06 = cached_static_csv("analysis", "q06_contribution_margin.csv")
-                q05 = cached_static_csv("analysis", "q05_on_time_pct.csv")
-                ue = cached_static_csv("analysis", "unit_economics_summary.csv")
-                ue_p = ue.loc[ue["period"].isin(["night", "day"])].copy()
-                period_df = ue_p.merge(
-                    q05[["period", "on_time_orders"]], on="period", how="left"
-                ).rename(columns={"fixed_night_store_cost": "allocated_store_cost"})
-                if "night" in period_df["period"].values:
-                    period_df.loc[period_df["period"] == "night", "cm_refund_adj_excl_store"] = (
-                        period_df.loc[period_df["period"] == "night", "cm_refund_adj"]
-                        + period_df.loc[period_df["period"] == "night", "allocated_store_cost"]
-                    )
+                period_df = cached_demo_period_kpis()
                 st.info("Running in Demo Mode from aggregated report CSVs. Filters require the local SQLite database.")
 
             exp_summary = cached_experiment_summary()

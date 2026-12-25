@@ -18,6 +18,7 @@ from dashboard.charts import (  # noqa: E402
     chart_weekly_novelty_trend,
 )
 from dashboard.data_loader import (  # noqa: E402
+    cached_demo_experiment_itt,
     cached_experiment_itt,
     cached_experiment_summary,
     cached_static_csv,
@@ -65,22 +66,7 @@ def main() -> None:
                     filters["cities"], filters["weeks"], filters["experiment_groups"]
                 )
             else:
-                itt_live = cached_static_csv("analysis", "q12_experiment_lift.csv").rename(
-                    columns={
-                        "active_night_users": "unique_ordering_customers",
-                        "night_conversion_pct": "conversion_rate_pct",
-                        "night_orders_per_assigned_user": "orders_per_assigned_user",
-                    }
-                )
-                itt_live["var_cm_adj_per_assigned_user"] = [
-                    summary["var_cm_causal_itt"]["mean_treat"],
-                    summary["var_cm_causal_itt"]["mean_ctrl"],
-                ]
-                itt_live["orders_per_active_customer"] = itt_live["total_night_orders"] / itt_live["unique_ordering_customers"]
-                itt_live["aov_gross_gmv_conditional"] = [
-                    summary["metric_verification"]["free_delivery"]["aov_gross_gmv"],
-                    summary["metric_verification"]["control"]["aov_gross_gmv"],
-                ]
+                itt_live = cached_demo_experiment_itt()
                 st.info("Running in Demo Mode from aggregated experiment outputs.")
     except Exception as exc:
         st.error(f"Error loading experiment data: {exc}")

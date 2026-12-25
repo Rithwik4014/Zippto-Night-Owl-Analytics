@@ -20,6 +20,8 @@ from dashboard.charts import (  # noqa: E402
 )
 from dashboard.data_loader import (  # noqa: E402
     cached_city_night_economics,
+    cached_demo_city_night_economics,
+    cached_demo_hourly,
     cached_hourly,
     cached_static_csv,
     cached_store_nights,
@@ -67,16 +69,8 @@ def main() -> None:
                     filters["cities"], filters["date_start"], filters["date_end"], filters["weeks"],
                 )
             else:
-                hourly_df = cached_static_csv("analysis", "breakdown_hourly.csv")
-                city_night = cached_static_csv("analysis", "q07_worst_city_night_cm.csv").rename(
-                    columns={
-                        "total_cm_refund_adj": "cm_refund_adj",
-                        "total_cm_pre_refund": "cm_pre_refund",
-                        "cm_refund_adj_per_order": "cm_refund_adj_per_order",
-                        "cm_pre_refund_excl_store_per_order": "var_cm_refund_adj_per_order",
-                    }
-                )
-                city_night["orders_per_store_night"] = city_night["night_orders"] / city_night["store_nights"]
+                hourly_df = cached_demo_hourly()
+                city_night = cached_demo_city_night_economics()
                 store_df = cached_static_csv("analysis", "store_night_performance.csv")
                 st.info("Running in Demo Mode from aggregated CSV exports.")
     except Exception as exc:

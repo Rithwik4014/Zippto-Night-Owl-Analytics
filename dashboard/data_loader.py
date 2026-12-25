@@ -535,6 +535,126 @@ def query_filtered_weekly(
         conn.close()
 
 
+def load_demo_period_kpis() -> pd.DataFrame:
+    """Load pre-aggregated post-launch period KPIs matching query_filtered_period_kpis() schema."""
+    ue = load_static_csv("analysis", "unit_economics_summary.csv")
+    q05 = load_static_csv("analysis", "q05_on_time_pct.csv")
+    q09 = load_static_csv("analysis", "q09_refund_rate.csv")
+    ue_p = ue.loc[ue["period"].isin(["night", "day"])].copy()
+    df = (
+        ue_p.merge(q05[["period", "on_time_orders"]], on="period", how="left")
+        .merge(q09[["period", "refunded_orders"]], on="period", how="left")
+        .rename(
+            columns={
+                "delivery_fee_revenue": "delivery_fee",
+                "fixed_night_store_cost": "allocated_store_cost",
+            }
+        )
+    )
+    required = [
+        "period", "orders", "gross_gmv", "refund_gmv_negative", "net_gmv",
+        "total_discount", "delivery_fee", "goods_margin_pre_refund",
+        "net_revenue_pre_refund", "goods_margin_refund_adj",
+        "net_revenue_refund_adj", "rider_cost", "packaging_cost",
+        "allocated_store_cost", "cm_pre_refund_excl_store", "cm_pre_refund",
+        "cm_refund_adj_excl_store", "cm_refund_adj", "on_time_orders",
+        "refunded_orders",
+    ]
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        raise ValueError(f"Demo Mode period KPIs missing required columns: {missing}")
+    return df[required].sort_values("period", key=lambda s: s.map({"night": 0, "day": 1})).reset_index(drop=True)
+
+
+def load_demo_city_night_economics() -> pd.DataFrame:
+    """Load pre-aggregated city night economics matching query_filtered_city_night_economics() schema."""
+    bcp = load_static_csv("analysis", "breakdown_city_period.csv")
+    q07 = load_static_csv("analysis", "q07_worst_city_night_cm.csv")
+    night_bcp = bcp.loc[bcp["period"] == "night"].copy()
+    df = night_bcp.merge(q07[["city", "store_nights"]], on="city", how="left").rename(
+        columns={
+            "orders": "night_orders",
+            "fixed_store_cost_total": "fixed_store_cost",
+            "total_cm_pre_refund": "cm_pre_refund",
+            "total_cm_refund_adj": "cm_refund_adj",
+            "cm_refund_adj_excl_store_per_order": "var_cm_refund_adj_per_order",
+        }
+    )
+    df["allocated_store_cost"] = df["fixed_store_cost"]
+    df["refund_gmv_negative"] = -df["refunded_gmv_abs"]
+    df["rider_cost"] = df["rider_cost_per_order"] * df["night_orders"]
+    df["packaging_cost"] = df["packaging_cost_per_order"] * df["night_orders"]
+    df["orders_per_store_night"] = df["night_orders"] / df["store_nights"]
+    df["refund_rate_pct"] = df["refund_rate_gmv_pct"]
+    required = [
+        "city", "store_nights", "fixed_store_cost", "night_orders",
+        "gross_gmv", "refund_gmv_negative", "net_gmv", "rider_cost",
+        "packaging_cost", "allocated_store_cost", "cm_pre_refund",
+        "cm_refund_adj", "orders_per_store_night", "cm_refund_adj_per_order",
+        "cm_pre_refund_per_order", "var_cm_refund_adj_per_order",
+        "store_cost_per_order", "on_time_pct", "refund_rate_pct",
+    ]
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        raise ValueError(f"Demo Mode city night economics missing required columns: {missing}")
+    return df[required].sort_values("cm_refund_adj_per_order", ascending=True).reset_index(drop=True)
+
+
+def load_demo_hourly() -> pd.DataFrame:
+    """Load pre-aggregated hourly breakdown matching query_filtered_hourly() schema."""
+    df = load_static_csv("analysis", "breakdown_hourly.csv").copy()
+    required = ["ist_hour", "period", "rider_cost_per_order", "orders", "cm_refund_adj_per_order", "on_time_pct"]
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        raise ValueError(f"Demo Mode hourly breakdown missing required columns: {missing}")
+    return df.sort_values("ist_hour").reset_index(drop=True)
+
+
+def load_demo_experiment_itt() -> pd.DataFrame:
+    """Load pre-aggregated ITT summary matching query_filtered_experiment_itt() schema."""
+    q12 = load_static_csv("analysis", "q12_experiment_lift.csv")
+    summary = load_experiment_summary()
+    mv = summary["metric_verification"]
+    var_cm_map = {
+        "free_delivery": float(mv["free_delivery"]["var_cm_refund_adj_per_assigned_user"]),
+        "control": float(mv["control"]["var_cm_refund_adj_per_assigned_user"]),
+    }
+    aov_gross_map = {
+        "free_delivery": float(mv["free_delivery"]["aov_gross_gmv"]),
+        "control": float(mv["control"]["aov_gross_gmv"]),
+    }
+    aov_net_map = {
+        "free_delivery": float(mv["free_delivery"]["aov_net_gmv"]),
+        "control": float(mv["control"]["aov_net_gmv"]),
+    }
+    df = q12.rename(
+        columns={
+            "active_night_users": "unique_ordering_customers",
+            "night_conversion_pct": "conversion_rate_pct",
+            "night_orders_per_assigned_user": "orders_per_assigned_user",
+        }
+    ).copy()
+    df["zero_order_users"] = df["assigned_users"] - df["unique_ordering_customers"]
+    df["orders_per_active_customer"] = df["total_night_orders"] / df["unique_ordering_customers"]
+    df["var_cm_adj_per_assigned_user"] = df["experiment_group"].map(var_cm_map)
+    df["aov_gross_gmv_conditional"] = df["experiment_group"].map(aov_gross_map)
+    df["aov_net_gmv_conditional"] = df["experiment_group"].map(aov_net_map)
+    required = [
+        "experiment_group", "assigned_users", "unique_ordering_customers",
+        "zero_order_users", "total_night_orders", "conversion_rate_pct",
+        "orders_per_assigned_user", "orders_per_active_customer",
+        "aov_gross_gmv_conditional", "aov_net_gmv_conditional",
+        "avg_delivery_fee_per_order", "gmv_per_assigned_user",
+        "var_cm_adj_per_assigned_user",
+    ]
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        raise ValueError(f"Demo Mode experiment ITT missing required columns: {missing}")
+    return df[required].sort_values(
+        "experiment_group", key=lambda s: s.map({"free_delivery": 0, "control": 1})
+    ).reset_index(drop=True)
+
+
 def load_static_csv(subdir: str, filename: str) -> pd.DataFrame:
     """Load pre-aggregated, anonymized CSV export from reports/analysis or reports/experiment."""
     base = ANALYSIS_DIR if subdir == "analysis" else EXPERIMENT_DIR
@@ -648,6 +768,26 @@ def cached_weekly(
     experiment_groups: Tuple[str, ...],
 ) -> pd.DataFrame:
     return query_filtered_weekly(cities=cities, periods=periods, experiment_groups=experiment_groups)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_demo_period_kpis() -> pd.DataFrame:
+    return load_demo_period_kpis()
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_demo_city_night_economics() -> pd.DataFrame:
+    return load_demo_city_night_economics()
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_demo_hourly() -> pd.DataFrame:
+    return load_demo_hourly()
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_demo_experiment_itt() -> pd.DataFrame:
+    return load_demo_experiment_itt()
 
 
 @st.cache_data(ttl=600, show_spinner=False)

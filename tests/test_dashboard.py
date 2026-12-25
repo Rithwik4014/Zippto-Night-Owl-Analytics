@@ -4,6 +4,8 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
+from unittest.mock import patch
+
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -24,6 +26,10 @@ from dashboard.data_loader import (
     FORBIDDEN_PII_COLUMNS,
     has_live_sqlite,
     load_cleaning_audit,
+    load_demo_city_night_economics,
+    load_demo_experiment_itt,
+    load_demo_hourly,
+    load_demo_period_kpis,
     load_experiment_summary,
     load_static_csv,
     query_filtered_city_night_economics,
@@ -173,6 +179,90 @@ class TestDashboardDataAndParity(unittest.TestCase):
             at.run()
             self.assertEqual(len(at.exception), 0, f"Exception on {page.name}: {at.exception}")
             self.assertEqual(len(at.error), 0, f"Error element on {page.name}: {at.error}")
+
+    def test_06_demo_mode_schemas_match_live_sqlite_and_values_reconcile(self) -> None:
+        demo_p = load_demo_period_kpis()
+        demo_c = load_demo_city_night_economics()
+        demo_h = load_demo_hourly()
+        demo_e = load_demo_experiment_itt()
+
+        for df in (demo_p, demo_c, demo_h, demo_e):
+            self._assert_no_pii(df)
+
+        # Regression: delivery_fee must exist in Demo Mode period KPIs (fixes KeyError in app.py)
+        self.assertIn("delivery_fee", demo_p.columns)
+        self.assertIn("allocated_store_cost", demo_p.columns)
+        self.assertIn("var_cm_refund_adj_per_order", demo_c.columns)
+
+        if not self.live:
+            return
+
+        live_p = query_filtered_period_kpis().set_index("period")
+        dp_idx = demo_p.set_index("period")
+        for col in [
+            "orders", "gross_gmv", "refund_gmv_negative", "net_gmv",
+            "delivery_fee", "goods_margin_pre_refund", "goods_margin_refund_adj",
+            "rider_cost", "packaging_cost", "allocated_store_cost",
+            "cm_pre_refund", "cm_refund_adj", "on_time_orders", "refunded_orders",
+        ]:
+            self.assertIn(col, dp_idx.columns)
+            for period in ("night", "day"):
+                self.assertAlmostEqual(
+                    float(dp_idx.loc[period, col]),
+                    float(live_p.loc[period, col]),
+                    places=1,
+                    msg=f"Demo vs Live mismatch on period={period}, col={col}",
+                )
+
+        # City night economics: verify refund-adjusted variable CM matches Live SQLite (not pre-refund!)
+        live_c = query_filtered_city_night_economics().set_index("city")
+        dc_idx = demo_c.set_index("city")
+        for city in live_c.index:
+            self.assertEqual(int(dc_idx.loc[city, "night_orders"]), int(live_c.loc[city, "night_orders"]))
+            self.assertEqual(int(dc_idx.loc[city, "store_nights"]), int(live_c.loc[city, "store_nights"]))
+            self.assertAlmostEqual(
+                float(dc_idx.loc[city, "var_cm_refund_adj_per_order"]),
+                float(live_c.loc[city, "var_cm_refund_adj_per_order"]),
+                places=1,
+            )
+            self.assertAlmostEqual(
+                float(dc_idx.loc[city, "cm_refund_adj_per_order"]),
+                float(live_c.loc[city, "cm_refund_adj_per_order"]),
+                places=1,
+            )
+
+        # Hourly & experiment ITT Demo Mode parity
+        self.assertEqual(len(demo_h), 24)
+        self.assertEqual(int(demo_h["orders"].sum()), int(query_filtered_hourly()["orders"].sum()))
+
+        live_e = query_filtered_experiment_itt().set_index("experiment_group")
+        de_idx = demo_e.set_index("experiment_group")
+        for arm in ("free_delivery", "control"):
+            self.assertEqual(int(de_idx.loc[arm, "assigned_users"]), int(live_e.loc[arm, "assigned_users"]))
+            self.assertEqual(int(de_idx.loc[arm, "total_night_orders"]), int(live_e.loc[arm, "total_night_orders"]))
+            self.assertAlmostEqual(
+                float(de_idx.loc[arm, "var_cm_adj_per_assigned_user"]),
+                float(live_e.loc[arm, "var_cm_adj_per_assigned_user"]),
+                places=3,
+            )
+
+    def test_07_streamlit_apptest_all_pages_render_in_demo_mode(self) -> None:
+        from streamlit.testing.v1 import AppTest
+
+        pages = [
+            PROJECT_ROOT / "dashboard" / "app.py",
+            PROJECT_ROOT / "dashboard" / "pages" / "1_Night_Time_Economics.py",
+            PROJECT_ROOT / "dashboard" / "pages" / "2_Free_Delivery_Experiment.py",
+            PROJECT_ROOT / "dashboard" / "pages" / "3_Data_Quality.py",
+            PROJECT_ROOT / "dashboard" / "pages" / "4_Business_Questions.py",
+        ]
+        # Force Demo Mode (simulating Streamlit Community Cloud without local SQLite DB)
+        with patch("dashboard.data_loader.has_live_sqlite", return_value=False):
+            for page in pages:
+                at = AppTest.from_file(str(page), default_timeout=30)
+                at.run()
+                self.assertEqual(len(at.exception), 0, f"Demo Mode exception on {page.name}: {at.exception}")
+                self.assertEqual(len(at.error), 0, f"Demo Mode error element on {page.name}: {at.error}")
 
 
 if __name__ == "__main__":
