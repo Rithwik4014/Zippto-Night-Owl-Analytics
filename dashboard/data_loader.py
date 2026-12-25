@@ -829,10 +829,10 @@ def render_sidebar_filters(
     show_week: bool = True,
     default_post_launch: bool = True,
 ) -> Dict[str, Any]:
-    """Render consistent, clean sidebar filters across dashboard pages."""
-    st.sidebar.markdown("### Filters")
+    """Render consistent, visually separated sidebar filters across dashboard pages."""
+    st.sidebar.markdown('<div class="sidebar-section-label">Slice & Filter Data</div>', unsafe_allow_html=True)
     cities = st.sidebar.multiselect(
-        "City",
+        "📍 City",
         options=list(CANONICAL_CITIES),
         default=list(CANONICAL_CITIES),
     )
@@ -844,7 +844,7 @@ def render_sidebar_filters(
         max_dt = pd.to_datetime(DEFAULT_MAX_DATE).date()
         def_start = pd.to_datetime(LAUNCH_DATE if default_post_launch else DEFAULT_MIN_DATE).date()
         picked = st.sidebar.date_input(
-            "Date Range (IST)",
+            "📅 Date Range (IST)",
             value=(def_start, max_dt),
             min_value=min_dt,
             max_value=max_dt,
@@ -857,31 +857,33 @@ def render_sidebar_filters(
     periods = ["night", "day"]
     if show_period:
         periods = st.sidebar.multiselect(
-            "Period (Night = 00–04 IST)",
+            "🌙 Operating Period",
             options=["night", "day"],
             default=["night", "day"],
+            help="Night = 00:00–03:59 IST · Day = 06:00–23:59 IST",
         )
 
     hours: List[int] = list(range(24))
     if show_hour:
-        hr_range = st.sidebar.slider("Hour Window (IST)", min_value=0, max_value=23, value=(0, 23))
+        hr_range = st.sidebar.slider("⏱️ Hour Window (IST)", min_value=0, max_value=23, value=(0, 23))
         hours = list(range(hr_range[0], hr_range[1] + 1))
 
     weeks: List[int] = list(range(9 if default_post_launch else 1, 17))
     if show_week:
         w_min = 9 if default_post_launch else 1
         wk_range = st.sidebar.slider(
-            "Week (Wk 9 = Night Launch)",
+            "📆 Week Number",
             min_value=w_min,
             max_value=16,
             value=(w_min, 16),
+            help="Week 9 (2026-09-28) = Night Owl launch",
         )
         weeks = list(range(wk_range[0], wk_range[1] + 1))
 
     experiment_groups = ["free_delivery", "control"]
     if show_experiment:
         experiment_groups = st.sidebar.multiselect(
-            "Experiment Group",
+            "🧪 Experiment Arm",
             options=["free_delivery", "control"],
             default=["free_delivery", "control"],
         )

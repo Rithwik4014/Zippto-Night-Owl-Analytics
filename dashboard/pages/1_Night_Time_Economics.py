@@ -1,10 +1,9 @@
-"""Page B: Night-Time Economics (Hourly, City, Cost Structure, Refunds & Break-Even)."""
+"""Page B: Night-Time Economics — Structured Financial Deep-Dive."""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -28,14 +27,23 @@ from dashboard.data_loader import (  # noqa: E402
     render_data_source_badge,
     render_sidebar_filters,
 )
-from dashboard.styles import format_inr, format_inr_compact, inject_custom_css, kpi_card  # noqa: E402
+from dashboard.styles import (  # noqa: E402
+    format_inr,
+    format_inr_compact,
+    inject_custom_css,
+    insight_card,
+    kpi_card,
+    page_header,
+    section_header,
+    sidebar_brand,
+)
 
 
 def main() -> None:
     st.set_page_config(page_title="Night-Time Economics · Zippto", page_icon="🌙", layout="wide")
     inject_custom_css()
 
-    st.sidebar.markdown("## 🦉 Zippto Night Owl")
+    sidebar_brand()
     is_live = render_data_source_badge()
     filters = render_sidebar_filters(
         show_period=True,
@@ -46,10 +54,13 @@ def main() -> None:
         default_post_launch=True,
     )
 
-    st.title("🌙 Night-Time Economics & Break-Even Analysis")
-    st.caption(
-        "Unit economics, rider/packaging/fixed-store cost structure, refund impact, and "
-        "store-night break-even density (post-launch window: 2026-09-28 to 2026-11-22 IST)."
+    page_header(
+        kicker="Financial Deep-Dive · Post-Launch Weeks 9–16",
+        title="Night-Time Economics & Break-Even Analysis",
+        subtitle=(
+            "Hourly demand vs margin curve, city-level unit economics, rider/packaging/store cost stack, "
+            "refund attribution impact, and store-night break-even density."
+        ),
     )
 
     try:
@@ -72,84 +83,182 @@ def main() -> None:
                 hourly_df = cached_demo_hourly()
                 city_night = cached_demo_city_night_economics()
                 store_df = cached_static_csv("analysis", "store_night_performance.csv")
-                st.info("Running in Demo Mode from aggregated CSV exports.")
+                st.caption("ℹ️ Running in Aggregated Reports (Demo Mode) — interactive filters require the local SQLite database.")
     except Exception as exc:
         st.error(f"Error loading night economics data: {exc}")
         return
 
-    be_ctrl = float(breakeven_df.loc[(breakeven_df["rider_cost_per_order_inr"] == 58.0) & (breakeven_df["delivery_fee_inr"] == 25.0), "breakeven_orders_per_store_night"].iloc[0])
-    be_fd = float(breakeven_df.loc[(breakeven_df["rider_cost_per_order_inr"] == 58.0) & (breakeven_df["delivery_fee_inr"] == 0.0), "breakeven_orders_per_store_night"].iloc[0])
+    be_ctrl = float(
+        breakeven_df.loc[
+            (breakeven_df["rider_cost_per_order_inr"] == 58.0) & (breakeven_df["delivery_fee_inr"] == 25.0),
+            "breakeven_orders_per_store_night",
+        ].iloc[0]
+    )
+    be_fd = float(
+        breakeven_df.loc[
+            (breakeven_df["rider_cost_per_order_inr"] == 58.0) & (breakeven_df["delivery_fee_inr"] == 0.0),
+            "breakeven_orders_per_store_night",
+        ].iloc[0]
+    )
 
-    # Top Night KPI Strip
     n_ord = int(city_night["night_orders"].sum()) if not city_night.empty else 0
     n_sn = int(city_night["store_nights"].sum()) if not city_night.empty else 0
-    fixed_cost = float(city_night["fixed_store_cost_total"].sum() if "fixed_store_cost_total" in city_night.columns else city_night["fixed_store_cost"].sum()) if not city_night.empty else 0.0
+    fixed_cost = (
+        float(city_night["fixed_store_cost_total"].sum() if "fixed_store_cost_total" in city_night.columns else city_night["fixed_store_cost"].sum())
+        if not city_night.empty
+        else 0.0
+    )
     total_cm = float(city_night["cm_refund_adj"].sum()) if not city_night.empty else 0.0
     density = n_ord / n_sn if n_sn > 0 else 0.0
     if is_live and n_ord > 0:
         rider_po = float(city_night["rider_cost"].sum()) / n_ord
         pkg_po = float(city_night["packaging_cost"].sum()) / n_ord
         store_po = float(city_night["allocated_store_cost"].sum()) / n_ord
-        ref_abs = -float(city_night["refund_gmv_negative"].sum())
     else:
         q06_n = cached_static_csv("analysis", "q06_contribution_margin.csv").set_index("period").loc["night"]
         rider_po = float(q06_n["rider_cost_per_order"])
         pkg_po = float(q06_n["packaging_cost_per_order"])
         store_po = float(q06_n["store_cost_per_order"])
-        ref_abs = 0.0
 
+    # KPI Strip
     k1, k2, k3, k4, k5 = st.columns(5)
-    k1.markdown(kpi_card("Night Orders", f"{n_ord:,}", f"{n_sn:,} store-nights"), unsafe_allow_html=True)
+    k1.markdown(
+        kpi_card("Night Orders", f"{n_ord:,}", f"{n_sn:,} active store-nights", tone="blue"),
+        unsafe_allow_html=True,
+    )
     k2.markdown(
-        kpi_card("Avg Orders / Store-Night", f"{density:.2f}", f"₹25 fee BE: {be_ctrl:.1f}", tone="pos" if density >= be_ctrl else "neg"),
+        kpi_card(
+            "Orders / Store-Night",
+            f"{density:.2f}",
+            f"₹25-fee break-even: {be_ctrl:.1f}",
+            tone="pos" if density >= be_ctrl else "neg",
+            badge=("ABOVE BE" if density >= be_ctrl else "BELOW BE", "pos" if density >= be_ctrl else "neg"),
+        ),
         unsafe_allow_html=True,
     )
     k3.markdown(
-        kpi_card("Night CM / Order", format_inr(total_cm / n_ord if n_ord > 0 else 0, signed=True), f"Total: {format_inr_compact(total_cm, signed=True)}", tone="pos" if total_cm >= 0 else "neg"),
+        kpi_card(
+            "Night CM / Order",
+            format_inr(total_cm / n_ord if n_ord > 0 else 0, signed=True),
+            f"Total: {format_inr_compact(total_cm, signed=True)}",
+            tone="pos" if total_cm >= 0 else "neg",
+        ),
         unsafe_allow_html=True,
     )
     k4.markdown(
-        kpi_card("Cost Stack / Order", format_inr(rider_po + pkg_po + store_po), f"Rider ₹{rider_po:.0f} · Pkg ₹{pkg_po:.0f} · Store ₹{store_po:.0f}"),
+        kpi_card(
+            "Full Cost / Order",
+            format_inr(rider_po + pkg_po + store_po),
+            f"Rider ₹{rider_po:.0f} · Pkg ₹{pkg_po:.0f} · Store ₹{store_po:.0f}",
+            tone="amber",
+        ),
         unsafe_allow_html=True,
     )
     k5.markdown(
-        kpi_card("Fixed Night-Store Cost", format_inr_compact(fixed_cost), "₹2,300 / store-night"),
+        kpi_card(
+            "Fixed Store Overhead",
+            format_inr_compact(fixed_cost),
+            "₹2,300 / night-enabled store",
+            tone="neutral",
+        ),
         unsafe_allow_html=True,
     )
 
     if len(filters["experiment_groups"]) == 1:
         st.caption(
             f"ℹ️ Showing night orders for `{filters['experiment_groups'][0]}` only. "
-            "Fixed store-night cost (`₹2,300/night`) reflects full store overhead and is NOT reduced by arm filter."
+            "Fixed store-night cost (`₹2,300/night`) reflects full store overhead and is NOT reduced by experiment-arm filtering."
         )
 
-    st.markdown("")
+    section_header(
+        "01 · Temporal Profile",
+        "Hourly Order Volume & Contribution Margin",
+        "Every night hour (00:00–03:59 IST) operates at negative loaded CM; Zippto is closed from 04:00 to 05:59 IST.",
+    )
     st.plotly_chart(chart_hourly_trends(hourly_df), width="stretch")
 
+    section_header(
+        "02 · City & Refund Economics",
+        "City Profitability vs Refund Attribution",
+        "Left: variable vs fully-loaded night CM/order by city. Right: why parent-order refund attribution is essential.",
+    )
     col1, col2 = st.columns(2)
     with col1:
         st.plotly_chart(chart_city_profitability(city_night), width="stretch")
     with col2:
         st.plotly_chart(chart_refund_attribution(ref_cmp_df), width="stretch")
 
-    if is_live and n_ord > 0:
-        gm_pre = float(city_night["gross_gmv"].sum() - city_night["total_discount"].sum()) * 0.22
-        ref_margin = float(city_night["refund_gmv_negative"].sum()) * 0.22
+    section_header(
+        "03 · Cost Stack Bridge",
+        "Night Owl Revenue & Cost Waterfall",
+        "Breaks down how 22% goods margin and delivery fees are consumed by rider payout, packaging, and fixed night-store overhead.",
+    )
+    if n_ord > 0:
+        if is_live:
+            gm_pre = float(city_night["gross_gmv"].sum() - city_night["total_discount"].sum()) * 0.22
+            ref_margin = float(city_night["refund_gmv_negative"].sum()) * 0.22
+            deliv_fee = float(city_night["delivery_fee"].sum())
+            r_cost = float(city_night["rider_cost"].sum())
+            p_cost = float(city_night["packaging_cost"].sum())
+            s_cost = float(city_night["allocated_store_cost"].sum())
+        else:
+            ue_n = cached_static_csv("analysis", "unit_economics_summary.csv").set_index("period").loc["night"]
+            gm_pre = float(ue_n["goods_margin_pre_refund"])
+            ref_margin = float(ue_n["goods_margin_refund_adj"] - ue_n["goods_margin_pre_refund"])
+            deliv_fee = float(ue_n["delivery_fee_revenue"])
+            r_cost = float(ue_n["rider_cost"])
+            p_cost = float(ue_n["packaging_cost"])
+            s_cost = float(ue_n["fixed_night_store_cost"])
         st.plotly_chart(
             chart_cm_waterfall(
                 goods_margin_pre=gm_pre,
-                delivery_fee=float(city_night["delivery_fee"].sum()),
+                delivery_fee=deliv_fee,
                 refund_margin_adj=ref_margin,
-                rider_cost=float(city_night["rider_cost"].sum()),
-                packaging_cost=float(city_night["packaging_cost"].sum()),
-                fixed_store_cost=float(city_night["allocated_store_cost"].sum()),
-                title="Filtered Night Owl Contribution Margin Waterfall (₹)",
+                rider_cost=r_cost,
+                packaging_cost=p_cost,
+                fixed_store_cost=s_cost,
+                title=f"Night Owl Contribution Margin Waterfall ({n_ord:,} orders)",
             ),
             width="stretch",
         )
+        st.markdown(
+            '<div class="chart-note"><strong>Interpretation:</strong> Even with higher night delivery-fee pricing in Control, '
+            'the fixed ₹2,300/store-night cost exceeds the combined variable margin left after ₹58 rider payouts and ₹7 packaging.</div>',
+            unsafe_allow_html=True,
+        )
 
-    st.markdown("### Store-Night Break-Even Analysis")
+    section_header(
+        "04 · Store-Level Density",
+        "Store-Night Break-Even Analysis",
+        "Compares each of the 16 night-enabled stores against the ₹25-fee and ₹0-fee break-even density lines.",
+    )
     st.plotly_chart(chart_store_breakeven(store_df, breakeven_ctrl=be_ctrl, breakeven_fd=be_fd), width="stretch")
+
+    t1, t2, t3 = st.columns(3)
+    t1.markdown(
+        insight_card(
+            "Takeaway · Density Gap",
+            "Hyderabad & Gurugram drag the P&L",
+            "Both average ~22–24 orders/store-night — inflating fixed store cost to ₹98–₹102/order vs ₹51 in Bengaluru.",
+        ),
+        unsafe_allow_html=True,
+    )
+    t2.markdown(
+        insight_card(
+            "Takeaway · Rider Cost",
+            "₹58 vs ₹34 daytime payout",
+            "Night rider payouts are +71% higher than daytime hours (06–21 IST). Cutting night payout to ₹42 trims loss by ₹16/order.",
+        ),
+        unsafe_allow_html=True,
+    )
+    t3.markdown(
+        insight_card(
+            "Takeaway · Refunds",
+            "Night refunds run +0.91 pp higher",
+            "2.72% of night GMV is refunded (vs 1.81% day). Parent-order attribution prevents ₹1.38 L of timing distortion.",
+        ),
+        unsafe_allow_html=True,
+    )
 
     with st.expander("Break-Even Density Matrix (Rider Cost × Night Delivery Fee)"):
         st.dataframe(breakeven_df, width="stretch", hide_index=True)
