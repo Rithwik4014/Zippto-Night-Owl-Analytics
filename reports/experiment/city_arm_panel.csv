@@ -1,0 +1,9 @@
+city,experiment_group,assigned_users,active_night_users,conversion_pct,total_night_orders,orders_per_assigned_user,aov_gross_gmv,cm_excl_store_per_assigned_user,cm_loaded_per_assigned_user
+Bengaluru,free_delivery,7255,1548,21.337,5339,0.735906,480.58,26.1454,-11.45
+Bengaluru,control,7119,1541,21.6463,4731,0.66456,473.65,39.0873,5.0312
+Gurugram,free_delivery,3729,803,21.5339,2854,0.765353,472.12,25.8816,-49.4598
+Gurugram,control,3798,780,20.5371,2385,0.627962,470.52,36.4575,-25.2202
+Hyderabad,free_delivery,3727,773,20.7405,2655,0.712369,475.86,24.5491,-48.1511
+Hyderabad,control,3731,787,21.0935,2406,0.644867,480.8,39.401,-26.0631
+Mumbai,free_delivery,6387,1418,22.2013,4906,0.768123,471.86,25.7863,-18.1834
+Mumbai,control,6254,1318,21.0745,4067,0.650304,474.24,38.3411,0.8665

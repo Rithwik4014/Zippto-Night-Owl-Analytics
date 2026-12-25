@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw datasets (NEVER commit original data or raw customer records)
+1797833337810-zippto_night_owl_v1.1/
+data/raw/*
+!data/raw/.gitkeep
+
+# Processed datasets & local SQLite databases (reproducible via pipeline; contains customer IDs)
+# Intentional exception: data/processed/cleaning_audit_summary.json is kept tracked
+# because Dashboard Page D (Data Quality) uses this aggregated, PII-free summary in Demo Mode.
+data/processed/*.db
+data/processed/*.db.tmp
+data/processed/*.sqlite
+data/processed/*.sqlite3
+data/processed/*.csv
+data/processed/*.parquet
+
+# Temporary files & logs
+*.log
+*.tmp
+*.bak
+logs/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets & environment
+.env
+.env.*
+.streamlit/secrets.toml

@@ -1,0 +1,2 @@
+metric,n_treat,n_ctrl,mean_treat,mean_ctrl,sd_treat,sd_ctrl,diff_treat_minus_ctrl,se_diff,ci_95_low,ci_95_high,pct_lift_vs_ctrl,pct_lift_ci_95_low,pct_lift_ci_95_high,t_stat,welch_df,p_value,mann_whitney_p,cohens_d,significant_alpha_0_05,theta,variance_reduction_pct
+Night orders / user (CUPED-adjusted by pre_orders),21098,20902,0.746719,0.650115,1.63452,1.457826,0.096604,0.01511,0.066988,0.12622,14.8595,9.991,19.7281,6.3934,41543.2,1.6391025435463646e-10,,0.062361,True,0.004179,0.01

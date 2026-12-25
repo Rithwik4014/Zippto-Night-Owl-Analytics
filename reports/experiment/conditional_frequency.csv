@@ -1,0 +1,2 @@
+metric,n_treat,n_ctrl,mean_treat,mean_ctrl,sd_treat,sd_ctrl,diff_treat_minus_ctrl,se_diff,ci_95_low,ci_95_high,pct_lift_vs_ctrl,pct_lift_ci_95_low,pct_lift_ci_95_high,t_stat,welch_df,p_value,mann_whitney_p,cohens_d,significant_alpha_0_05
+Orders per active night user (CONDITIONAL — not ITT),4542,4426,3.468516,3.070267,1.723511,1.614563,0.398249,0.035256,0.32914,0.467359,12.9712,10.5774,15.3649,11.2959,8952.1,2.1711461443081965e-29,9.450341521510006e-30,0.238383,True

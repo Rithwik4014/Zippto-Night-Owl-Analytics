@@ -1,0 +1,158 @@
+{
+  "raw_orders_rows": 340249,
+  "unique_order_ids_all": 336547,
+  "duplicate_summary": {
+    "duplicate_order_ids": 3702,
+    "total_rows_in_duplicate_groups": 7404,
+    "duplicate_rows_removed": 3702,
+    "by_dup_type_groups": {
+      "format_or_spelling_only": 2569,
+      "exact_duplicate": 1133
+    },
+    "by_status_removed": {
+      "DELIVERED": 3477,
+      "REFUNDED": 123,
+      "CANCELLED": 102
+    },
+    "by_is_test_removed": {
+      "0": 3685,
+      "1": 17
+    },
+    "by_source_system_removed": {
+      "legacy_pos": 1857,
+      "app": 1845
+    },
+    "business_field_conflict_order_ids": []
+  },
+  "raw_city_counts": {
+    "Bengaluru": 80300,
+    "Mumbai": 72839,
+    "Gurugram": 42640,
+    "Hyderabad": 42111,
+    "Bombay": 15687,
+    "mumbai": 15577,
+    "bengaluru ": 11624,
+    "Bangalore": 11578,
+    "BLR": 11501,
+    "Gurgaon": 9228,
+    "gurugram": 9088,
+    "hyderabad ": 9041,
+    "Hyd": 9035
+  },
+  "canonical_city_counts": {
+    "Bengaluru": 115003,
+    "Mumbai": 104103,
+    "Gurugram": 60956,
+    "Hyderabad": 60187
+  },
+  "utc_raw_rows": 102224,
+  "source_system_vs_z_mismatch": 0,
+  "exact_midnight_timestamps": 1,
+  "exact_4am_timestamps": 0,
+  "test_raw_rows": 917,
+  "test_unique_orders_removed": 900,
+  "cancelled_unique_orders": 8661,
+  "refunds_unique_rows": 10005,
+  "refunds_parent_is_post_launch_night": 1357,
+  "refunds_parent_is_post_launch_day": 4320,
+  "refunds_parent_is_pre_launch": 4328,
+  "delivered_unique_orders_all_16w": 316981,
+  "delivered_post_launch_night": 29343,
+  "delivered_post_launch_day": 144383,
+  "delivered_pre_launch_day": 143255,
+  "delivered_pre_launch_night": 0,
+  "date_range_delivered_ist": {
+    "min": "2026-08-03 06:00:31",
+    "max": "2026-11-22 23:59:33"
+  },
+  "store_nights_summary": {
+    "post_launch_window": "2026-09-28 to 2026-11-22",
+    "night_enabled_stores": 16,
+    "post_launch_nights": 56,
+    "total_store_nights": 896,
+    "active_store_nights": 896,
+    "zero_order_store_nights": 0,
+    "fixed_store_cost_total_inr": 2060800.0,
+    "allocated_store_cost_sum_inr": 2060800.0
+  },
+  "cost_sheet": {
+    "gross_margin_on_goods": 0.22,
+    "packaging_cost_per_order": 7.0,
+    "night_store_cost_per_store_per_night_inr": 2300.0,
+    "notes": "Net revenue = 22% of (GMV - discount) + delivery fee. Night store cost applies to night-enabled stores for every night (00:00-04:00 IST) since launch, spread over that store-night's orders."
+  },
+  "refund_sum_refunds_table": -3374553.45,
+  "refund_sum_delivered_table": -3374553.450000001,
+  "cm_diff_pre_minus_refund_adj": 742401.7590000001,
+  "expected_margin_on_abs_refunds": 742401.7590000001,
+  "row_conservation_check": {
+    "delivered_plus_refunds_plus_cancelled_plus_test_plus_dups": 340249,
+    "matches_raw": true
+  },
+  "cleaning_log": [
+    {
+      "step_order": 1,
+      "step_name": "load_raw_orders",
+      "rows_before": 340249,
+      "rows_after": 340249,
+      "rows_delta": 0,
+      "notes": "Loaded verified copy from data/raw/orders.csv (SHA-256 verified against manifest.json)."
+    },
+    {
+      "step_order": 2,
+      "step_name": "normalize_city_names",
+      "rows_before": 340249,
+      "rows_after": 340249,
+      "rows_delta": 0,
+      "notes": "Mapped 13 raw spellings to 4 canonical cities; 102,359 rows standardized."
+    },
+    {
+      "step_order": 3,
+      "step_name": "convert_timestamps_to_ist",
+      "rows_before": 340249,
+      "rows_after": 340249,
+      "rows_delta": 0,
+      "notes": "Converted 102,224 UTC rows (legacy_pos/'Z') to IST; 0 parse errors; source_system vs 'Z' mismatches=0; exact 00:00:00=1, exact 04:00:00=0."
+    },
+    {
+      "step_order": 4,
+      "step_name": "deduplicate_by_order_id",
+      "rows_before": 340249,
+      "rows_after": 336547,
+      "rows_delta": -3702,
+      "notes": "Retained 1 canonical row per order_id; logged all 7,404 rows across 3,702 duplicate groups (removed 3,702: {'format_or_spelling_only': 2569, 'exact_duplicate': 1133}; business_field_conflicts=0)."
+    },
+    {
+      "step_order": 5,
+      "step_name": "remove_test_orders",
+      "rows_before": 336547,
+      "rows_after": 335647,
+      "rows_delta": -900,
+      "notes": "Removed 900 unique test/QA orders (917 raw rows incl. 17 test duplicates); exported to test_orders_removed.csv."
+    },
+    {
+      "step_order": 6,
+      "step_name": "split_cancelled_orders",
+      "rows_before": 335647,
+      "rows_after": 326986,
+      "rows_delta": -8661,
+      "notes": "Separated 8,661 CANCELLED orders into cancelled_orders.csv."
+    },
+    {
+      "step_order": 7,
+      "step_name": "split_refund_rows",
+      "rows_before": 326986,
+      "rows_after": 316981,
+      "rows_delta": -10005,
+      "notes": "Separated 10,005 REFUNDED adjustment rows into refunds.csv (attributed to parent delivered orders via base_order_id)."
+    },
+    {
+      "step_order": 8,
+      "step_name": "enrich_and_reconcile_delivered",
+      "rows_before": 316981,
+      "rows_after": 316981,
+      "rows_delta": 0,
+      "notes": "Joined refunds (10,005 orders), rider costs, packaging cost (\u20b97.00), and fixed night-store cost (\u20b92,060,800.00 across 896 store-nights; allocated sum=\u20b92,060,800.00)."
+    }
+  ]
+}

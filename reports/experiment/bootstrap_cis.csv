@@ -1,0 +1,5 @@
+metric,boot_reps,boot_mean_diff,boot_ci_95_low,boot_ci_95_high
+Night orders / assigned user,2000,0.096823,0.06789,0.125157
+Night gross GMV / assigned user (₹),2000,46.696996,32.253435,60.533879
+Night var CM refund-adj / user excl. store (₹),2000,-12.725941,-14.277682,-11.198538
+Night loaded CM refund-adj / user incl. store (₹),2000,-19.435614,-20.779189,-18.121244

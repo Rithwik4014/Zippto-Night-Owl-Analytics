@@ -1,0 +1,5 @@
+city,n_free_delivery,n_control,total_assigned,observed_share_free_delivery,chi2_stat,p_value,srm_detected_p_lt_0_001
+Bengaluru,7255,7119,14374,0.504731,1.2868,0.25664446403580965,False
+Gurugram,3729,3798,7527,0.495417,0.6325,0.4264313986597362,False
+Hyderabad,3727,3731,7458,0.499732,0.0021,0.96305687749338,False
+Mumbai,6387,6254,12641,0.505261,1.3993,0.23683486200079884,False

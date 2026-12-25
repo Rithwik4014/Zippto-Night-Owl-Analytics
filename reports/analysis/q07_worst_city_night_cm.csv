@@ -1,0 +1,5 @@
+worst_cm_rank_refund_adj,city,night_orders,store_nights,aov_gross_gmv,avg_delivery_fee,net_rev_per_order_pre_refund,net_rev_per_order_refund_adj,rider_cost_per_order,packaging_cost_per_order,fixed_store_cost_total,store_cost_per_order,cm_pre_refund_excl_store_per_order,total_cm_pre_refund,cm_pre_refund_per_order,total_cm_refund_adj,cm_refund_adj_per_order
+1,Hyderabad,5061,224,478.21,11.89,114.65,112.12,58.0,7.0,515200.0,101.8,49.65,-263896.17,-52.14,-276700.42,-54.67
+2,Gurugram,5239,224,471.39,11.38,112.68,109.85,58.0,7.0,515200.0,98.34,47.68,-265379.95,-50.65,-280221.9,-53.49
+3,Mumbai,8973,224,472.94,11.33,113.01,110.08,58.0,7.0,515200.0,57.42,48.01,-84421.58,-9.41,-110717.87,-12.34
+4,Bengaluru,10070,224,477.32,11.75,114.39,111.47,58.0,7.0,515200.0,51.16,49.39,-17815.72,-1.77,-47252.86,-4.69

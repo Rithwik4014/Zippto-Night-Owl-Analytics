@@ -1,0 +1,6 @@
+scenario,orders_8w,avg_orders_per_store_night,var_cm_per_order_inr,total_var_cm_8w_inr,fixed_store_cost_8w_inr,net_cm_after_store_8w_inr
+1. Status Quo: Charge ₹25 night fee (Control extrapolated to 42k users),27305.0,30.47,59.13,1614571.25,2060800.0,-446228.75
+2. Full Rollout: ₹0 night fee (Free Delivery extrapolated to 42k users),31362.0,35.0,34.43,1079738.54,2060800.0,-981061.46
+"3. Actual Mixed 50/50 Experiment (Realized 29,343 night orders)",29343.0,32.75,45.87,1345906.95,2060800.0,-714893.05
+"4. Top-2 Cities Only (Bengaluru+Mumbai, ₹25 fee, 8 stores = 448 store-nights)",17773.0,39.67,58.88,1046515.52,1030400.0,16115.52
+"5. Rider Cost ₹42 + ₹25 fee (All 16 stores, Control volume)",27305.0,30.47,75.13,2051458.05,2060800.0,-9341.95

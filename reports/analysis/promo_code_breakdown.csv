@@ -1,0 +1,5 @@
+period,promo_code,orders,order_share_pct,aov_gross_gmv,avg_discount,total_discount,avg_delivery_fee,avg_cm_refund_adj
+night,NONE,24026,81.88,475.68,0.0,0.0,11.56,-21.91
+night,NIGHT15,5317,18.12,472.33,59.82,318078.94,11.66,-35.46
+day,NONE,118551,82.11,575.46,0.0,0.0,15.0,97.53
+day,SAVE15,25832,17.89,574.57,65.54,1693106.82,15.0,82.72

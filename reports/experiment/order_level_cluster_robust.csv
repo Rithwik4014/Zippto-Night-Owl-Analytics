@@ -1,0 +1,9 @@
+metric,n_orders_treat,n_orders_ctrl,n_clusters_total,mean_treat,mean_ctrl,diff_treat_minus_ctrl,cluster_se_diff,ci_95_low,ci_95_high,rel_lift_pct,z_stat,p_value,significant_alpha_0_05
+"AOV gross GMV (₹, cluster-robust)",15754,13589,8968,475.5359,474.5427,0.9932,2.6531,-4.2067,6.1932,0.2093,0.3744,0.7081328619961451,False
+"AOV net GMV (₹, cluster-robust)",15754,13589,8968,462.6734,461.5644,1.109,2.6997,-4.1824,6.4004,0.2403,0.4108,0.6812290144564113,False
+"Discount per order (₹, cluster-robust)",15754,13589,8968,10.7251,10.9733,-0.2482,0.281,-0.7989,0.3026,-2.2615,-0.8832,0.3771359772696514,False
+"Delivery fee per order (₹, compliance)",15754,13589,8968,-0.0,25.0,-25.0,0.0,-25.0,-25.0,-100.0,-644797066668564.1,0.0,True
+"On-time indicator (0/1, cluster-robust)",15754,13589,8968,0.8036,0.8026,0.001,0.0047,-0.0081,0.0102,0.1302,0.224,0.8227422826163918,False
+"Refunded order indicator (0/1, cluster-robust)",15754,13589,8968,0.0468,0.0456,0.0013,0.0024,-0.0035,0.0061,2.8401,0.5296,0.5963732868458107,False
+Delivered minutes (cluster-robust),15754,13589,8968,12.5136,12.5153,-0.0018,0.0406,-0.0813,0.0777,-0.0141,-0.0434,0.9653975445095468,False
+Var CM refund-adj per order excl. store (₹),15754,13589,8968,34.4286,59.1301,-24.7014,0.5923,-25.8623,-23.5406,-41.7747,-41.7057,0.0,True

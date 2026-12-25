@@ -1,0 +1,7 @@
+attribution_basis,segment,refund_rows,refunded_gmv_abs
+parent_order_timestamp,post_launch_day,4320,1503782.75
+parent_order_timestamp,post_launch_night,1357,378998.28
+parent_order_timestamp,pre_launch,4328,1491772.42
+refund_event_timestamp,post_launch_day,4225,1378884.67
+refund_event_timestamp,post_launch_night,1485,517112.52
+refund_event_timestamp,pre_launch,4295,1478556.26
