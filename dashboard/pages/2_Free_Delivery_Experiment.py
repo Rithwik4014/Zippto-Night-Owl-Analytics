@@ -57,11 +57,13 @@ def main() -> None:
     )
 
     page_header(
-        kicker="Causal A/B Evaluation · Intention-to-Treat (n = 42,000)",
+        kicker="Causal A/B Evaluation · Fixed Cohort 2026-09-28 to 2026-11-22 IST (n = 42,000)",
         title="Free Delivery Experiment Evaluation",
         subtitle=(
-            "Customer-level randomized test comparing ₹0 night delivery fee (`free_delivery`, n=21,098) "
-            "vs ₹25 fee (`control`, n=20,902) across post-launch Weeks 9–16."
+            "Customer-level randomized test comparing ₹0 night delivery fee (<code>free_delivery</code>, n=21,098) "
+            "vs ₹25 fee (<code>control</code>, n=20,902) across post-launch Weeks 9–16 (IST). "
+            "Headline statistical tests, CIs, novelty trend, and rollout scenarios always reflect the full fixed randomized cohort; "
+            "sidebar filters apply to Section 02 ('Filtered Causal ITT Comparison') in Live SQLite Mode."
         ),
     )
 
@@ -96,6 +98,10 @@ def main() -> None:
     het = summary["heterogeneity_test"]
     freq = summary["conditional_frequency_test"]
 
+    wk16_row = weekly_te.loc[weekly_te["week_num"] == 16].iloc[0]
+    wk16_lift = float(wk16_row["pct_lift_vs_ctrl"])
+    wk16_p = float(wk16_row["p_value"])
+
     # Hero Executive Finding Banner
     st.markdown(
         callout_card(
@@ -106,18 +112,18 @@ def main() -> None:
             body=(
                 f"<strong>Causal verdict:</strong> Do <strong>not</strong> launch unconditional ₹0 night delivery. "
                 f"Variable CM excludes fixed ₹20.61 L store overhead so higher order volume is never penalized by fixed-cost allocation. "
-                f"Moreover, weekly lift collapsed from <strong>{nov['early_weeks_9_10_avg_lift_pct']:+.2f}%</strong> (Wk 9–10) to "
-                f"<strong>{nov['late_weeks_15_16_avg_lift_pct']:+.2f}%</strong> (Wk 15–16) — confirming a strong novelty effect "
-                f"(OLS trend <strong>{nov['slope_pct_lift_per_week']:+.2f}%/wk, p = {nov['slope_pct_lift_p_value']:.4f}</strong>)."
+                f"Order-volume lift declined over the experiment period. By Week 16, no statistically detectable lift remained "
+                f"({wk16_lift:+.2f}% observed, p = {wk16_p:.3f}; Weeks 15–16 average observed lift: {nov['late_weeks_15_16_avg_lift_pct']:+.2f}%, "
+                f"not claimed as statistically significant; OLS trend: <strong>{nov['slope_pct_lift_per_week']:+.2f}%/wk, p = {nov['slope_pct_lift_p_value']:.4f}</strong>)."
             ),
             tone="danger",
         ),
         unsafe_allow_html=True,
     )
 
-    # Top Headline KPI Cards
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.markdown(
+    # Top Headline KPI Cards (3 + 2 for crisp spacing & zero pill clipping)
+    e_top = st.columns(3)
+    e_top[0].markdown(
         kpi_card(
             "SRM Integrity",
             "PASS" if not srm["srm_detected_p_lt_0_001"] else "ALERT",
@@ -127,7 +133,7 @@ def main() -> None:
         ),
         unsafe_allow_html=True,
     )
-    c2.markdown(
+    e_top[1].markdown(
         kpi_card(
             "Orders / User Lift",
             f"{p_itt['pct_lift_vs_ctrl']:+.2f}%",
@@ -137,7 +143,7 @@ def main() -> None:
         ),
         unsafe_allow_html=True,
     )
-    c3.markdown(
+    e_top[2].markdown(
         kpi_card(
             "Conversion Rate Lift",
             f"{conv['diff_pp']:+.2f} pp",
@@ -147,7 +153,8 @@ def main() -> None:
         ),
         unsafe_allow_html=True,
     )
-    c4.markdown(
+    e_bot = st.columns(2)
+    e_bot[0].markdown(
         kpi_card(
             "Variable CM / User",
             format_inr(cm_var["diff_treat_minus_ctrl"], signed=True),
@@ -157,11 +164,11 @@ def main() -> None:
         ),
         unsafe_allow_html=True,
     )
-    c5.markdown(
+    e_bot[1].markdown(
         kpi_card(
             "Novelty Decay",
             f"{nov['slope_pct_lift_per_week']:+.2f}%",
-            f"per week · p = {nov['slope_pct_lift_p_value']:.4f} (Wk 16 ≈ 0%)",
+            f"per week · p = {nov['slope_pct_lift_p_value']:.4f} · Wk 16: {wk16_lift:+.2f}% obs. (p = {wk16_p:.3f})",
             tone="neg" if nov["novelty_effect_detected_p_lt_0_05"] else "neutral",
             badge=("NOVELTY", "neg" if nov["novelty_effect_detected_p_lt_0_05"] else "muted"),
         ),
@@ -236,11 +243,8 @@ def main() -> None:
         "City-Level Effects & Fee × Order-Lift Sensitivity",
         "At ₹58 night rider cost, ₹0 delivery requires +73.3% sustained lift just to break even vs the ₹25 fee.",
     )
-    col_l, col_r = st.columns(2)
-    with col_l:
-        st.plotly_chart(chart_city_treatment_effects(city_te), width="stretch")
-    with col_r:
-        st.plotly_chart(chart_fee_lift_heatmap(sens_df), width="stretch")
+    st.plotly_chart(chart_city_treatment_effects(city_te), width="stretch")
+    st.plotly_chart(chart_fee_lift_heatmap(sens_df), width="stretch")
 
     section_header(
         "05 · Strategic Decision Table",

@@ -15,11 +15,11 @@ def chart_night_vs_day_comparison(period_df: pd.DataFrame) -> go.Figure:
         rows=1,
         cols=3,
         subplot_titles=(
-            "CM / Order (₹, Refund-Adj)",
+            "CM / Order (₹)",
             "Gross AOV (₹)",
-            "On-Time % vs Refund %",
+            "On-Time vs Refund %",
         ),
-        horizontal_spacing=0.09,
+        horizontal_spacing=0.14,
     )
     order_map = {"night": 0, "day": 1}
     df = period_df.copy().sort_values("period", key=lambda s: s.map(order_map))
@@ -93,9 +93,9 @@ def chart_night_vs_day_comparison(period_df: pd.DataFrame) -> go.Figure:
         ann.font = dict(size=12, color="#CBD5E1")
     return apply_plotly_theme(
         fig,
-        height=405,
-        title="Night vs Day Unit Economics & Service Comparison",
-        subtitle="Filtered delivered orders · Green = profit/on-time · Rose-red = loss/refunds",
+        height=410,
+        title="Night vs Day Economics & Service",
+        subtitle="Green = profit / on-time · Red = loss / refund",
     )
 
 
@@ -112,13 +112,13 @@ def chart_cm_waterfall(
     """Waterfall chart from Goods Margin to Net Contribution Margin (refund-adjusted)."""
     net_cm = goods_margin_pre + delivery_fee + refund_margin_adj - rider_cost - packaging_cost - fixed_store_cost
     x_labels = [
-        "Goods Margin<br>22% × (GMV−Disc)",
-        "Delivery Fee<br>Revenue",
-        "Refund Margin<br>Impact (22%)",
+        "Goods<br>Margin",
+        "Delivery<br>Fee",
+        "Refund Adj<br>(22%)",
         "Rider<br>Cost",
-        "Packaging<br>Cost",
-        "Fixed Night<br>Store Cost",
-        "Net CM<br>(Refund-Adj)",
+        "Pack-<br>aging",
+        "Fixed Night<br>Store",
+        "Net CM<br>(Adj)",
     ]
     y_vals = [
         goods_margin_pre,
@@ -139,11 +139,11 @@ def chart_cm_waterfall(
             text=[format_inr_compact(v, signed=True) for v in y_vals],
             textposition="outside",
             cliponaxis=False,
-            textfont=dict(color="#F1F5F9", size=11),
-            increasing=dict(marker=dict(color=PALETTE["profit"], line=dict(color="#065F46", width=0.6))),
-            decreasing=dict(marker=dict(color=PALETTE["loss"], line=dict(color="#9F1239", width=0.6))),
-            totals=dict(marker=dict(color=PALETTE["night"], line=dict(color="#1D4ED8", width=0.8))),
-            connector=dict(line=dict(color="#475569", width=1.2, dash="dot")),
+            textfont=dict(color="#F8FAFC", size=12, family="Inter, Segoe UI, sans-serif"),
+            increasing=dict(marker=dict(color=PALETTE["profit"], line=dict(color="#065F46", width=0.8))),
+            decreasing=dict(marker=dict(color=PALETTE["loss"], line=dict(color="#9F1239", width=0.8))),
+            totals=dict(marker=dict(color=PALETTE["night"], line=dict(color="#1D4ED8", width=1.0))),
+            connector=dict(line=dict(color="#64748B", width=1.4, dash="dot")),
             hovertemplate="<b>%{x}</b><br>Impact: ₹%{y:+,.2f}<extra></extra>",
         )
     )
@@ -151,8 +151,20 @@ def chart_cm_waterfall(
     pts = np.concatenate([cum, cum + np.array(y_vals[:-1] + [0.0]), np.array([0.0, net_cm])])
     lo, hi = float(pts.min()), float(pts.max())
     span = max(hi - lo, 1.0)
-    fig.update_yaxes(title_text="₹ (INR)", range=[lo - 0.18 * span, hi + 0.22 * span])
-    return apply_plotly_theme(fig, height=430, title=title, subtitle=subtitle)
+    fig = apply_plotly_theme(fig, height=455, title=title, subtitle=subtitle)
+    fig.update_yaxes(
+        title_text="₹ (INR)",
+        range=[lo - 0.22 * span, hi + 0.25 * span],
+        tickfont=dict(color="#CBD5E1", size=11.5),
+        title_font=dict(color="#E2E8F0", size=12),
+    )
+    fig.update_xaxes(
+        tickfont=dict(color="#E2E8F0", size=11.5),
+        tickangle=0,
+        automargin=True,
+    )
+    fig.update_layout(margin=dict(l=62, r=28, t=88, b=72))
+    return fig
 
 
 def chart_hourly_trends(hourly_df: pd.DataFrame) -> go.Figure:
@@ -163,12 +175,12 @@ def chart_hourly_trends(hourly_df: pd.DataFrame) -> go.Figure:
     ]
     fig.add_vrect(
         x0=-0.5, x1=3.5, fillcolor=PALETTE["night"], opacity=0.09, line_width=0,
-        annotation_text="Night Owl (00–04)", annotation_position="top left",
+        annotation_text="Night", annotation_position="top left",
         annotation_font=dict(size=10.5, color="#60A5FA"),
     )
     fig.add_vrect(
         x0=3.5, x1=5.5, fillcolor="#475569", opacity=0.22, line_width=0,
-        annotation_text="Closed", annotation_position="top",
+        annotation_text="Off", annotation_position="top",
         annotation_font=dict(size=10.5, color="#94A3B8"),
     )
     fig.add_trace(
@@ -205,8 +217,8 @@ def chart_hourly_trends(hourly_df: pd.DataFrame) -> go.Figure:
     return apply_plotly_theme(
         fig,
         height=435,
-        title="Hourly Order Volume & Contribution Margin (IST)",
-        subtitle="Bars = volume (blue night, amber day) · Line = refund-adjusted CM/order · 04:00–05:59 IST closed",
+        title="Hourly Orders & Contribution Margin (IST)",
+        subtitle="Bars = volume · Line = CM/order · 04–06 IST closed",
     )
 
 
@@ -252,8 +264,8 @@ def chart_city_profitability(city_df: pd.DataFrame) -> go.Figure:
     return apply_plotly_theme(
         fig,
         height=410,
-        title="City-Wise Night Contribution Margin per Order",
-        subtitle="Every city is variable-CM positive before fixed ₹2,300/night store overhead",
+        title="City Night CM per Order (₹)",
+        subtitle="Variable CM is positive in every city before fixed cost",
     )
 
 
@@ -413,9 +425,9 @@ def chart_weekly_novelty_trend(weekly_te_df: pd.DataFrame, slope_pct: float | No
     fig.update_yaxes(title_text="Order Lift vs Control (%)")
     return apply_plotly_theme(
         fig,
-        height=415,
-        title="Weekly Treatment Effect & Novelty Decay (Weeks 9–16)",
-        subtitle="Lift dropped sharply from +36.6% at launch to −0.0% by Week 16 while the ₹25 subsidy cost persisted",
+        height=420,
+        title="Weekly Treatment Effect & Novelty Decay",
+        subtitle="No statistically detectable lift remained in Week 16 (p = 0.994)",
     )
 
 
@@ -492,9 +504,9 @@ def chart_fee_lift_heatmap(sens_df: pd.DataFrame) -> go.Figure:
     fig.update_yaxes(title_text="Night Delivery Fee (INR)")
     return apply_plotly_theme(
         fig,
-        height=395,
+        height=420,
         title="Fee × Order-Lift Sensitivity Matrix",
-        subtitle="Δ Variable CM per assigned user (₹ over 8 weeks) · Dark = break-even · Green = accretive",
+        subtitle="Δ Var CM / user (₹, 8 wks) · Green = accretive",
     )
 
 
@@ -525,7 +537,7 @@ def chart_refund_attribution(ref_cmp_df: pd.DataFrame) -> go.Figure:
         fig,
         height=410,
         title="Refund Attribution Audit",
-        subtitle="Event-timestamp attribution overstates post-launch night refunds by ₹1.38 L",
+        subtitle="Event time overstates night refunds by ₹1.38 L",
     )
 
 

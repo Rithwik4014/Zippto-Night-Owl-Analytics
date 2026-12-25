@@ -37,7 +37,7 @@ def main() -> None:
         kicker="Submission Answer Index · SQL + Python Verified",
         title="The 12 Business Questions",
         subtitle=(
-            "Complete, auditable answers to `questions.md`, computed directly from the cleaned SQLite database "
+            "Complete, auditable answers to <code>questions.md</code>, computed directly from the cleaned SQLite database "
             "and cross-validated against independent Python calculations."
         ),
     )

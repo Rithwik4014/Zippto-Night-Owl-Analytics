@@ -42,12 +42,14 @@ def inject_custom_css() -> None:
         <style>
         /* Layout & typography */
         .block-container {
-            padding-top: 1.6rem;
+            padding-top: 1.5rem;
             padding-bottom: 3rem;
-            padding-left: 2.2rem;
-            padding-right: 2.2rem;
+            padding-left: 2rem;
+            padding-right: 2rem;
             max-width: 1460px;
+            overflow-x: hidden;
         }
+        [data-testid="stColumn"] { min-width: 0; }
         html, body, [class*="css"] {
             font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
@@ -101,6 +103,20 @@ def inject_custom_css() -> None:
             text-transform: uppercase;
             color: #64748B;
             margin: 0.9rem 0 0.35rem 0;
+        }
+        a[data-testid="stPageLink-NavLink"] {
+            border-radius: 7px !important;
+            padding: 0.38rem 0.6rem !important;
+            margin-bottom: 0.12rem !important;
+            transition: background-color 0.15s ease;
+        }
+        a[data-testid="stPageLink-NavLink"]:hover {
+            background-color: rgba(59, 130, 246, 0.12) !important;
+        }
+        a[data-testid="stPageLink-NavLink"] p {
+            color: #E2E8F0 !important;
+            font-size: 0.87rem !important;
+            font-weight: 550 !important;
         }
         .source-badge {
             display: inline-flex;
@@ -166,26 +182,29 @@ def inject_custom_css() -> None:
         .kpi-card-neutral { border-top-color: #64748B; }
         .kpi-top-row {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 0.4rem;
-            margin-bottom: 0.4rem;
+            gap: 0.32rem;
+            margin-bottom: 0.42rem;
         }
         .kpi-label {
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.055em;
             color: #94A3B8;
         }
         .kpi-value {
-            font-size: 1.62rem;
+            font-size: clamp(1.18rem, 1.55vw, 1.62rem);
             font-weight: 700;
-            line-height: 1.15;
+            line-height: 1.18;
             letter-spacing: -0.02em;
             color: #F8FAFC;
             font-variant-numeric: tabular-nums;
-            margin-bottom: 0.3rem;
+            overflow-wrap: normal;
+            word-break: keep-all;
+            margin-bottom: 0.28rem;
         }
         .kpi-unit {
             font-size: 0.78rem;
@@ -281,10 +300,12 @@ def inject_custom_css() -> None:
             margin-bottom: 0.65rem;
         }
         .audit-metric {
-            font-size: 1.32rem;
+            font-size: clamp(1.1rem, 1.35vw, 1.32rem);
             font-weight: 700;
             color: #F8FAFC;
             font-variant-numeric: tabular-nums;
+            overflow-wrap: normal;
+            word-break: keep-all;
             margin: 0.32rem 0 0.2rem 0;
         }
 
@@ -374,6 +395,20 @@ def sidebar_brand() -> None:
         '</div>',
         unsafe_allow_html=True,
     )
+    st.sidebar.markdown('<div class="sidebar-section-label" style="margin-top:0.2rem">Navigation</div>', unsafe_allow_html=True)
+    nav_items = [
+        ("app.py", "Executive Overview", "📊"),
+        ("pages/1_Night_Time_Economics.py", "Night-Time Economics", "🌙"),
+        ("pages/2_Free_Delivery_Experiment.py", "Free Delivery Experiment", "🧪"),
+        ("pages/3_Data_Quality.py", "Data Quality", "🛡️"),
+        ("pages/4_Business_Questions.py", "Business Questions", "📋"),
+    ]
+    for path, label, icon in nav_items:
+        try:
+            st.sidebar.page_link(path, label=label, icon=icon)
+        except Exception:
+            # Bare AppTest execution of an individual subpage has no root app.py context.
+            pass
 
 
 def pill(label: str, tone: str = "muted") -> str:
@@ -508,7 +543,7 @@ def apply_plotly_theme(
         template="plotly_dark",
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        margin=dict(l=54, r=28, t=top_margin, b=52),
+        margin=dict(l=52, r=24, t=top_margin, b=66),
         font=dict(
             family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
             size=12,
@@ -516,10 +551,10 @@ def apply_plotly_theme(
         ),
         legend=dict(
             orientation="h",
-            yanchor="bottom",
-            y=1.01,
-            xanchor="right",
-            x=1.0,
+            yanchor="top",
+            y=-0.18,
+            xanchor="center",
+            x=0.5,
             bgcolor="rgba(0,0,0,0)",
             font=dict(size=11, color="#CBD5E1"),
         ),

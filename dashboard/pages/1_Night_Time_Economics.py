@@ -55,11 +55,11 @@ def main() -> None:
     )
 
     page_header(
-        kicker="Financial Deep-Dive · Post-Launch Weeks 9–16",
+        kicker=f"Financial Deep-Dive · {filters['date_start']} to {filters['date_end']} IST",
         title="Night-Time Economics & Break-Even Analysis",
         subtitle=(
             "Hourly demand vs margin curve, city-level unit economics, rider/packaging/store cost stack, "
-            "refund attribution impact, and store-night break-even density."
+            "refund attribution impact, and store-night break-even density. All timestamps are in IST."
         ),
     )
 
@@ -120,13 +120,13 @@ def main() -> None:
         pkg_po = float(q06_n["packaging_cost_per_order"])
         store_po = float(q06_n["store_cost_per_order"])
 
-    # KPI Strip
-    k1, k2, k3, k4, k5 = st.columns(5)
-    k1.markdown(
+    # KPI Strip (3 + 2 for generous desktop/tablet breathing room)
+    k_top = st.columns(3)
+    k_top[0].markdown(
         kpi_card("Night Orders", f"{n_ord:,}", f"{n_sn:,} active store-nights", tone="blue"),
         unsafe_allow_html=True,
     )
-    k2.markdown(
+    k_top[1].markdown(
         kpi_card(
             "Orders / Store-Night",
             f"{density:.2f}",
@@ -136,7 +136,7 @@ def main() -> None:
         ),
         unsafe_allow_html=True,
     )
-    k3.markdown(
+    k_top[2].markdown(
         kpi_card(
             "Night CM / Order",
             format_inr(total_cm / n_ord if n_ord > 0 else 0, signed=True),
@@ -145,7 +145,8 @@ def main() -> None:
         ),
         unsafe_allow_html=True,
     )
-    k4.markdown(
+    k_bot = st.columns(2)
+    k_bot[0].markdown(
         kpi_card(
             "Full Cost / Order",
             format_inr(rider_po + pkg_po + store_po),
@@ -154,7 +155,7 @@ def main() -> None:
         ),
         unsafe_allow_html=True,
     )
-    k5.markdown(
+    k_bot[1].markdown(
         kpi_card(
             "Fixed Store Overhead",
             format_inr_compact(fixed_cost),
@@ -182,11 +183,8 @@ def main() -> None:
         "City Profitability vs Refund Attribution",
         "Left: variable vs fully-loaded night CM/order by city. Right: why parent-order refund attribution is essential.",
     )
-    col1, col2 = st.columns(2)
-    with col1:
-        st.plotly_chart(chart_city_profitability(city_night), width="stretch")
-    with col2:
-        st.plotly_chart(chart_refund_attribution(ref_cmp_df), width="stretch")
+    st.plotly_chart(chart_city_profitability(city_night), width="stretch")
+    st.plotly_chart(chart_refund_attribution(ref_cmp_df), width="stretch")
 
     section_header(
         "03 · Cost Stack Bridge",

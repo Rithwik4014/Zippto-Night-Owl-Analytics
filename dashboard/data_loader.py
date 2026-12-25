@@ -888,6 +888,12 @@ def render_sidebar_filters(
             default=["free_delivery", "control"],
         )
 
+    st.sidebar.caption(
+        f"Active window: **{date_start} to {date_end} IST**. "
+        "Filters update Live SQLite KPIs & charts where applicable. "
+        "Fixed store-night overhead and full-cohort statistical tests remain fixed."
+    )
+
     return {
         "cities": tuple(cities),
         "date_start": date_start,

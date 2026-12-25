@@ -37,7 +37,7 @@ def main() -> None:
         page_title="Zippto Night Owl · Executive Overview",
         page_icon="🦉",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="auto",
     )
     inject_custom_css()
 
@@ -53,11 +53,11 @@ def main() -> None:
     )
 
     page_header(
-        kicker="CFO Command Centre · Post-Launch Weeks 9–16",
+        kicker=f"CFO Command Centre · {filters['date_start']} to {filters['date_end']} IST",
         title="Zippto Night Owl — Executive Overview",
         subtitle=(
             "Profitability, unit economics, and A/B test verdict for midnight-to-4:00 AM IST grocery delivery "
-            "across Bengaluru, Mumbai, Gurugram, and Hyderabad."
+            "across Bengaluru, Mumbai, Gurugram, and Hyderabad. All timestamps are in IST."
         ),
     )
 
@@ -73,7 +73,10 @@ def main() -> None:
                 )
             else:
                 period_df = cached_demo_period_kpis()
-                st.caption("ℹ️ Running in Aggregated Reports (Demo Mode) — interactive filters require the local SQLite database.")
+                st.caption(
+                    "ℹ️ Aggregated Reports (Demo Mode) · Pre-computed post-launch window: 2026-09-28 to 2026-11-22 IST. "
+                    "Dynamic cross-filtering requires the local SQLite database."
+                )
             exp_summary = cached_experiment_summary()
     except Exception as exc:
         st.error(f"Failed to load executive metrics: {exc}")
@@ -128,13 +131,18 @@ def main() -> None:
                 f"<strong>{format_inr(night_cm_ord, signed=True)}/order</strong> "
                 f"(<strong>{format_inr_compact(night_cm_total, signed=True)}</strong> net) after fixed ₹2,300/night store costs. "
                 f"<strong>Recommendation:</strong> Do <strong>not</strong> roll out unconditional ₹0 free night delivery — "
-                f"its 8-week order lift (<strong>{p_itt['pct_lift_vs_ctrl']:+.2f}%</strong>) decayed to "
-                f"<strong>{nov['late_weeks_15_16_avg_lift_pct']:+.2f}%</strong> by Weeks 15–16 while eroding variable CM by "
+                f"the overall treatment effect on orders per assigned user was <strong>{p_itt['pct_lift_vs_ctrl']:+.2f}%</strong>, "
+                f"but order-volume lift declined over the experiment period and by Week 16 no statistically detectable lift remained "
+                f"(−0.03% observed, p = 0.994), while variable CM fell by "
                 f"<strong>{format_inr(cm_var['diff_treat_minus_ctrl'], signed=True)}/assigned user</strong>."
             ),
             tone="danger" if night_cm_ord < 0 else "success",
         ),
         unsafe_allow_html=True,
+    )
+    st.caption(
+        "Filter scope: KPI cards, Night vs Day chart, and waterfalls respond to sidebar filters in Live SQLite Mode. "
+        "The Free-Delivery experiment findings above reflect the fixed 42,000-user randomized cohort (2026-09-28 to 2026-11-22 IST)."
     )
 
     # Prominent 6-KPI Command Grid (3 × 2 for crisp desktop breathing room)
@@ -218,7 +226,7 @@ def main() -> None:
         insight_card(
             "02 · Free-Delivery Verdict",
             "Reject unconditional ₹0 night fee",
-            f"Order lift averaged {p_itt['pct_lift_vs_ctrl']:+.2f}% (p < 0.001) but fell to {nov['late_weeks_15_16_avg_lift_pct']:+.2f}% in Wk 15–16 — far below the +73.3% lift needed to break even.",
+            f"Overall ITT lift was {p_itt['pct_lift_vs_ctrl']:+.2f}% (p < 0.001), but order-volume lift declined over time ({nov['late_weeks_15_16_avg_lift_pct']:+.2f}% observed in Wk 15–16; no statistically detectable lift in Wk 16, p = 0.994).",
         ),
         unsafe_allow_html=True,
     )
@@ -243,46 +251,43 @@ def main() -> None:
         "How Revenue Turns into Profit (or Loss)",
         "Green bars add revenue/margin; rose-red bars represent refund drag, variable costs, and fixed night-store overhead; blue bar is final Net CM.",
     )
-    col_l, col_r = st.columns(2)
-    with col_l:
-        if not night_row.empty:
-            nr = night_row.iloc[0]
-            ref_m = float(nr["goods_margin_refund_adj"] - nr["goods_margin_pre_refund"])
-            st.plotly_chart(
-                chart_cm_waterfall(
-                    goods_margin_pre=float(nr["goods_margin_pre_refund"]),
-                    delivery_fee=float(nr["delivery_fee"]),
-                    refund_margin_adj=ref_m,
-                    rider_cost=float(nr["rider_cost"]),
-                    packaging_cost=float(nr["packaging_cost"]),
-                    fixed_store_cost=float(nr["allocated_store_cost"]),
-                    title=f"Night Owl CM Waterfall ({night_orders:,} orders)",
-                    subtitle="Fixed ₹2,300/store-night cost pushes positive variable margin below zero",
-                ),
-                width="stretch",
-            )
-        else:
-            st.info("No night orders in current filter selection.")
+    if not night_row.empty:
+        nr = night_row.iloc[0]
+        ref_m = float(nr["goods_margin_refund_adj"] - nr["goods_margin_pre_refund"])
+        st.plotly_chart(
+            chart_cm_waterfall(
+                goods_margin_pre=float(nr["goods_margin_pre_refund"]),
+                delivery_fee=float(nr["delivery_fee"]),
+                refund_margin_adj=ref_m,
+                rider_cost=float(nr["rider_cost"]),
+                packaging_cost=float(nr["packaging_cost"]),
+                fixed_store_cost=float(nr["allocated_store_cost"]),
+                title=f"Night Owl CM Waterfall ({night_orders:,} orders)",
+                subtitle="Fixed ₹2,300/night store cost turns variable margin negative",
+            ),
+            width="stretch",
+        )
+    else:
+        st.info("No night orders in current filter selection.")
 
-    with col_r:
-        if not day_row.empty:
-            dr = day_row.iloc[0]
-            ref_m = float(dr["goods_margin_refund_adj"] - dr["goods_margin_pre_refund"])
-            st.plotly_chart(
-                chart_cm_waterfall(
-                    goods_margin_pre=float(dr["goods_margin_pre_refund"]),
-                    delivery_fee=float(dr["delivery_fee"]),
-                    refund_margin_adj=ref_m,
-                    rider_cost=float(dr["rider_cost"]),
-                    packaging_cost=float(dr["packaging_cost"]),
-                    fixed_store_cost=float(dr["allocated_store_cost"]),
-                    title=f"Daytime CM Waterfall ({day_orders:,} orders)",
-                    subtitle="No fixed night-store allocation · lower ₹34–₹42 rider cost supports strong margin",
-                ),
-                width="stretch",
-            )
-        else:
-            st.info("No day orders in current filter selection.")
+    if not day_row.empty:
+        dr = day_row.iloc[0]
+        ref_m = float(dr["goods_margin_refund_adj"] - dr["goods_margin_pre_refund"])
+        st.plotly_chart(
+            chart_cm_waterfall(
+                goods_margin_pre=float(dr["goods_margin_pre_refund"]),
+                delivery_fee=float(dr["delivery_fee"]),
+                refund_margin_adj=ref_m,
+                rider_cost=float(dr["rider_cost"]),
+                packaging_cost=float(dr["packaging_cost"]),
+                fixed_store_cost=float(dr["allocated_store_cost"]),
+                title=f"Daytime CM Waterfall ({day_orders:,} orders)",
+                subtitle="No fixed night-store cost · lower ₹34–₹42 rider payout",
+            ),
+            width="stretch",
+        )
+    else:
+        st.info("No day orders in current filter selection.")
 
     st.markdown(
         '<div class="chart-note"><strong>How to read the waterfall:</strong> Start at Goods Margin (22% of GMV minus discounts), '
